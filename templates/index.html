@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0e0e12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WM Remover">
+<title>PDF Watermark Remover</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:    #0e0e12;
+  --paper:  #f4f1eb;
+  --cream:  #ede9df;
+  --rule:   #cfc9bc;
+  --accent: #c0392b;
+  --muted:  #8a8478;
+  --white:  #ffffff;
+  --green:  #27ae60;
+  --orange: #e67e22;
+  --shadow: 0 2px 24px rgba(14,14,18,0.10);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-image: repeating-linear-gradient(
+    0deg, transparent, transparent 27px,
+    rgba(175,168,155,0.15) 27px, rgba(175,168,155,0.15) 28px
+  );
+}
+
+.page { max-width: 860px; margin: 0 auto; padding: 0 16px 80px; }
+
+/* ── Header ── */
+.header {
+  border-bottom: 3px double var(--rule);
+  padding: 28px 0 22px;
+  margin-bottom: 28px;
+}
+
+.header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+
+.stamp {
+  display: inline-block;
+  border: 2px solid var(--accent);
+  color: var(--accent);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  padding: 3px 8px;
+  margin-bottom: 8px;
+  transform: rotate(-1deg);
+  opacity: 0.85;
+}
+
+h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2.4rem, 8vw, 4.5rem);
+  line-height: 0.92;
+  letter-spacing: 0.02em;
+}
+h1 em { font-style: normal; color: var(--accent); }
+
+.tagline {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+  max-width: 200px;
+  text-align: right;
+  border-left: 2px solid var(--rule);
+  padding-left: 12px;
+}
+
+/* ── Cards ── */
+.card {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  box-shadow: var(--shadow);
+  padding: 22px 18px;
+  margin-bottom: 16px;
+}
+
+.card-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--cream);
+  padding-bottom: 10px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-label .num {
+  background: var(--ink);
+  color: var(--white);
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 1px;
+}
+
+/* ── Drop zone ── */
+.drop-zone {
+  border: 2px dashed var(--rule);
+  border-radius: 2px;
+  padding: 30px 16px;
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s;
+  background: var(--cream);
+  -webkit-tap-highlight-color: transparent;
+}
+.drop-zone:hover, .drop-zone.over { border-color: var(--accent); background: #fdf5f4; }
+.drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+.drop-icon { font-size: 32px; margin-bottom: 10px; display: block; }
+.drop-main { font-weight: 600; font-size: 14px; margin-bottom: 3px; }
+.drop-sub  { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+.file-pill {
+  display: none; margin-top: 12px;
+  background: #edfaf2; border: 1px solid #a8dfc0; border-radius: 2px;
+  padding: 8px 12px; font-size: 12px; font-family: 'DM Mono', monospace;
+  color: var(--green); word-break: break-all; text-align: left;
+}
+.file-pill.show { display: block; }
+
+/* ── Field ── */
+.field { margin-top: 16px; }
+.field label { display: block; font-size: 11px; font-family: 'DM Mono', monospace;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.field input {
+  width: 100%; border: 1px solid var(--rule); border-radius: 2px;
+  padding: 11px 12px; font-family: 'DM Mono', monospace; font-size: 14px;
+  color: var(--ink); background: var(--cream); outline: none; transition: border-color 0.15s;
+}
+.field input:focus { border-color: var(--accent); background: var(--white); }
+.field input::placeholder { color: var(--muted); }
+.field-hint { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+
+/* ── Chips ── */
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.chip {
+  font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.06em;
+  border: 1px solid var(--rule); color: var(--muted); padding: 4px 8px;
+  border-radius: 1px; cursor: pointer; user-select: none; transition: all 0.15s;
+  background: var(--cream); -webkit-tap-highlight-color: transparent;
+}
+.chip:hover, .chip:active { border-color: var(--accent); color: var(--accent); background: #fdf5f4; }
+
+/* ── Button ── */
+.btn {
+  width: 100%; margin-top: 20px; padding: 16px;
+  background: var(--ink); color: var(--white); border: none; border-radius: 2px;
+  font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 0.1em;
+  cursor: pointer; transition: all 0.18s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active:not(:disabled) { background: var(--accent); transform: scale(0.99); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn .spinner { display: none; width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff; border-radius: 50%; animation: spin 0.65s linear infinite; margin: 0 auto; }
+.btn.loading .btn-text { display: none; }
+.btn.loading .spinner  { display: block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Result card ── */
+.result-header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--cream); }
+.result-badge { font-family: 'Bebas Neue', sans-serif; font-size: 36px; color: var(--green); line-height: 1; }
+.result-badge.zero { color: var(--orange); }
+.result-meta strong { color: var(--ink); display: block; font-size: 15px; margin-bottom: 2px; }
+.result-meta span { font-size: 12px; color: var(--muted); }
+
+/* ── Log ── */
+.log-list { list-style: none; max-height: 200px; overflow-y: auto;
+  border: 1px solid var(--cream); border-radius: 2px; background: var(--cream); margin-bottom: 18px; }
+.log-item { display: flex; gap: 8px; padding: 8px 10px; border-bottom: 1px solid #e4dfcf;
+  font-size: 11px; font-family: 'DM Mono', monospace; line-height: 1.4; }
+.log-item:last-child { border-bottom: none; }
+.log-pg   { font-weight: 500; color: var(--muted); min-width: 36px; flex-shrink: 0; }
+.log-dot  { width: 7px; height: 7px; border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+.log-dot.stream, .log-dot.redact, .log-dot.annot, .log-dot.xobj { background: var(--green); }
+.log-dot.info  { background: var(--rule); }
+.log-dot.error { background: var(--accent); }
+
+/* ── Download ── */
+.download-btn {
+  display: block; width: 100%; padding: 15px;
+  background: var(--green); color: var(--white); border: none; border-radius: 2px;
+  font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 0.1em;
+  text-align: center; cursor: pointer; text-decoration: none; transition: all 0.18s;
+  -webkit-tap-highlight-color: transparent;
+}
+.download-btn:active { background: #219a52; transform: scale(0.99); }
+.download-btn.dim { opacity: 0.6; }
+
+/* ── Empty state ── */
+#emptyState { text-align: center; padding: 30px 20px; }
+.empty-icon { font-size: 44px; opacity: 0.3; margin-bottom: 12px; }
+.empty-text { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+/* ── Info strip ── */
+.info-strip {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 16px; margin-top: 24px;
+  border-top: 1px solid var(--rule); padding-top: 20px;
+}
+@media (max-width: 500px) { .info-strip { grid-template-columns: 1fr; } }
+.info-title { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.info-body  { font-size: 12px; color: var(--ink); line-height: 1.55; }
+
+/* ── Toast ── */
+.toast { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--accent); color: #fff; padding: 11px 20px; border-radius: 2px;
+  font-size: 13px; font-family: 'DM Mono', monospace; box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+  z-index: 99; white-space: nowrap; max-width: 90vw; text-overflow: ellipsis; overflow: hidden; }
+.toast.show { display: block; animation: fadeup 0.2s ease; }
+@keyframes fadeup { from { opacity:0; transform:translateX(-50%) translateY(10px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
+
+/* ── Footer ── */
+.footer { margin-top: 40px; border-top: 1px solid var(--rule); padding-top: 14px;
+  font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace;
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+
+/* ── Hidden ── */
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="stamp">PDF Tool · v3</div>
+        <h1>PDF<br><em>Watermark</em><br>Remover</h1>
+      </div>
+      <p class="tagline">Removes diagonal, rotated &amp; text-layer watermarks. Files processed on server, not stored.</p>
+    </div>
+  </div>
+
+  <!-- Upload card -->
+  <div class="card">
+    <div class="card-label"><span class="num">01</span> Upload PDF</div>
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept=".pdf">
+      <span class="drop-icon">📄</span>
+      <div class="drop-main">Tap to select PDF</div>
+      <div class="drop-sub">Max 25 MB · .pdf only</div>
+    </div>
+    <div class="file-pill" id="filePill"></div>
+  </div>
+
+  <!-- Config card -->
+  <div class="card">
+    <div class="card-label"><span class="num">02</span> Watermark Word</div>
+    <div class="field">
+      <label>Enter watermark text</label>
+      <input type="text" id="wmInput" placeholder="e.g. YOURNAME or DRAFT" autocomplete="off" autocapitalize="characters">
+      <div class="field-hint">Leave blank to auto-detect. Or tap a preset:</div>
+      <div class="chips">
+        <span class="chip">DRAFT</span>
+        <span class="chip">CONFIDENTIAL</span>
+        <span class="chip">SAMPLE</span>
+        <span class="chip">INTERNAL</span>
+        <span class="chip">RESTRICTED</span>
+        <span class="chip">VOID</span>
+        <span class="chip">COPY</span>
+      </div>
+    </div>
+    <button class="btn" id="processBtn" disabled>
+      <span class="btn-text">Remove Watermark</span>
+      <div class="spinner"></div>
+    </button>
+  </div>
+
+  <!-- Result card -->
+  <div class="card">
+    <div class="card-label"><span class="num">03</span> Result</div>
+
+    <div id="emptyState">
+      <div class="empty-icon">🔍</div>
+      <p class="empty-text">Upload a PDF and tap<br><strong>Remove Watermark</strong></p>
+    </div>
+
+    <div id="resultsPanel" class="hidden">
+      <div class="result-header">
+        <div class="result-badge" id="resultBadge">0</div>
+        <div class="result-meta">
+          <strong id="resultTitle">—</strong>
+          <span id="resultSub">—</span>
+        </div>
+      </div>
+      <ul class="log-list" id="logList"></ul>
+      <a class="download-btn" id="downloadBtn" href="#">⬇ Download Clean PDF</a>
+    </div>
+  </div>
+
+  <!-- Info strip -->
+  <div class="info-strip">
+    <div>
+      <div class="info-title">✓ Handles</div>
+      <div class="info-body">Diagonal/rotated text, text-layer watermarks, annotations, overlays</div>
+    </div>
+    <div>
+      <div class="info-title">✗ Limitations</div>
+      <div class="info-body">Watermarks burned into scanned page images cannot be removed</div>
+    </div>
+    <div>
+      <div class="info-title">🔒 Privacy</div>
+      <div class="info-body">Files deleted from server immediately after download</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>PDF Watermark Remover v3</span>
+    <span>PyMuPDF + Flask + Render.com</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let selectedFile = null;
+
+const fileInput  = document.getElementById('fileInput');
+const dropZone   = document.getElementById('dropZone');
+const filePill   = document.getElementById('filePill');
+const processBtn = document.getElementById('processBtn');
+const wmInput    = document.getElementById('wmInput');
+
+function setFile(file) {
+  if (!file?.name.toLowerCase().endsWith('.pdf')) {
+    showToast('Please select a PDF file'); return;
+  }
+  if (file.size > 25 * 1024 * 1024) {
+    showToast('File too large — max 25 MB'); return;
+  }
+  selectedFile = file;
+  filePill.textContent = '✓  ' + file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
+  filePill.classList.add('show');
+  processBtn.disabled = false;
+}
+
+fileInput.addEventListener('change', e => setFile(e.target.files[0]));
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('over'); setFile(e.dataTransfer.files[0]); });
+
+document.querySelectorAll('.chip').forEach(c =>
+  c.addEventListener('click', () => { wmInput.value = c.textContent; wmInput.focus(); })
+);
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+processBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+  processBtn.classList.add('loading');
+  processBtn.disabled = true;
+
+  const fd = new FormData();
+  fd.append('pdf', selectedFile);
+  fd.append('watermark_text', wmInput.value.trim());
+
+  try {
+    const res  = await fetch('/preview', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.error) { showToast('Error: ' + data.error); return; }
+    showResults(data);
+  } catch(e) {
+    showToast('Connection error — check your internet');
+  } finally {
+    processBtn.classList.remove('loading');
+    processBtn.disabled = false;
+  }
+});
+
+function showResults(data) {
+  document.getElementById('emptyState').classList.add('hidden');
+  document.getElementById('resultsPanel').classList.remove('hidden');
+
+  const badge = document.getElementById('resultBadge');
+  badge.textContent = data.count;
+  badge.className   = 'result-badge' + (data.count === 0 ? ' zero' : '');
+
+  document.getElementById('resultTitle').textContent =
+    data.count > 0 ? data.count + ' element(s) removed' : 'No watermark detected';
+  document.getElementById('resultSub').textContent = data.filename || '';
+
+  const ul = document.getElementById('logList');
+  ul.innerHTML = '';
+  (data.log || []).forEach(item => {
+    const li = document.createElement('li');
+    li.className = 'log-item';
+    li.innerHTML =
+      `<div class="log-dot ${item.type}"></div>` +
+      `<span class="log-pg">Pg ${item.page}</span>` +
+      `<span>${esc(item.msg)}</span>`;
+    ul.appendChild(li);
+  });
+
+  const dlBtn = document.getElementById('downloadBtn');
+  dlBtn.href  = '/download/' + data.token + '?name=' + encodeURIComponent(data.filename || 'clean.pdf');
+  if (data.count === 0) dlBtn.classList.add('dim'); else dlBtn.classList.remove('dim');
+
+  // Scroll to result on mobile
+  document.getElementById('resultsPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>
